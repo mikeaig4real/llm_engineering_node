@@ -10,6 +10,7 @@ import boxen from 'boxen';
 import { ingestDocuments } from './rag_ingest.js';
 import { retrieveChunks } from './rag_retrieve.js';
 import { evaluateRetrieval } from './eval_rag_retrieve.js';
+import { evaluateAnswers } from './eval_rag_answer.js';
 import { checkIngestionStatus } from './rag_resources.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -644,6 +645,35 @@ program
       process.exit(0);
     } catch (err: any) {
       console.error(chalk.red(`\n[ERROR] Retrieval Evaluation failed: ${err.message}`));
+      process.exit(1);
+    }
+  });
+
+program
+  .command('evaluate-answers')
+  .description('Run end-to-end RAG answer evaluation (Token F1, keyword recall, optional LLM judge)')
+  .option('-k <value>', 'number of documents to retrieve', '10')
+  .option('--limit <value>', 'maximum number of questions to evaluate')
+  .option('--judge', 'enable LLM-as-a-judge scoring', false)
+  .action(async (options) => {
+    const k = parseInt(options.k, 10);
+    const limit = options.limit ? parseInt(options.limit, 10) : undefined;
+    try {
+      const summary = await evaluateAnswers({ k, limit, useJudge: Boolean(options.judge) });
+      console.log(boxen(
+        `${chalk.bold.yellow('RAG ANSWER EVALUATION SUMMARY')}\n\n` +
+        `${chalk.cyan('Evaluated Questions:')} ${summary.totalEvaluated}\n` +
+        `${chalk.cyan('Mean Token F1:')}       ${summary.meanTokenF1.toFixed(4)}\n` +
+        `${chalk.cyan('Mean Keyword Recall:')} ${(summary.meanKeywordRecall * 100).toFixed(2)}%` +
+        (summary.meanJudgeAccuracy !== undefined
+          ? `\n${chalk.cyan('Judge Accuracy:')}      ${summary.meanJudgeAccuracy.toFixed(2)} / 5\n` +
+            `${chalk.cyan('Judge Faithfulness:')}  ${summary.meanJudgeFaithfulness!.toFixed(2)} / 5`
+          : ''),
+        { padding: 1, borderStyle: 'double', borderColor: 'yellow', margin: 1 }
+      ));
+      process.exit(0);
+    } catch (err: any) {
+      console.error(chalk.red(`\n[ERROR] Answer Evaluation failed: ${err.message}`));
       process.exit(1);
     }
   });

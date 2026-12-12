@@ -108,13 +108,11 @@ export async function evaluateRetrievalSingle(test: TestQuestion, k: number = 10
 }
 
 /**
- * Runs evaluation metrics on questions in the golden dataset.
+ * Loads and parses test questions from a JSONL evaluation dataset.
  */
-export async function evaluateRetrieval(
-  k: number = 10,
-  opts?: { mode?: 'all' | 'single' | 'range'; index?: number; start?: number; end?: number }
-): Promise<void> {
-  const testsFilePath = path.resolve(process.cwd(), 'evaluation/tests.jsonl');
+export function loadTestQuestions(
+  testsFilePath: string = path.resolve(process.cwd(), 'evaluation/tests.jsonl')
+): TestQuestion[] {
   if (!fs.existsSync(testsFilePath)) {
     throw new Error(`Tests file not found at: ${testsFilePath}`);
   }
@@ -132,6 +130,17 @@ export async function evaluateRetrieval(
       });
     }
   }
+  return allQuestions;
+}
+
+/**
+ * Runs evaluation metrics on questions in the golden dataset.
+ */
+export async function evaluateRetrieval(
+  k: number = 10,
+  opts?: { mode?: 'all' | 'single' | 'range'; index?: number; start?: number; end?: number }
+): Promise<void> {
+  const allQuestions = loadTestQuestions();
 
   let questions = allQuestions;
   let startIndex = 0;
@@ -147,11 +156,11 @@ export async function evaluateRetrieval(
       {
         type: 'list',
         name: 'mode',
-        message: chalk.cyan('Select evaluation scope:'),
+        message: chalk.cyan('Select retrieval evaluation scope:'),
         choices: [
-          { name: 'Evaluate all questions (1-150)', value: 'all' },
-          { name: 'Evaluate a single question index', value: 'single' },
-          { name: 'Evaluate a range of question indices', value: 'range' }
+          { name: 'Evaluate retrieval on all questions (1-150)', value: 'all' },
+          { name: 'Evaluate retrieval on a single question index', value: 'single' },
+          { name: 'Evaluate retrieval on a range of question indices', value: 'range' }
         ]
       }
     ]);
@@ -164,7 +173,7 @@ export async function evaluateRetrieval(
         {
           type: 'input',
           name: 'index',
-          message: chalk.cyan(`Enter question index (1-${allQuestions.length}):`),
+          message: chalk.cyan(`Enter retrieval evaluation question index (1-${allQuestions.length}):`),
           validate: (val: string) => {
             const num = parseInt(val, 10);
             return (!isNaN(num) && num >= 1 && num <= allQuestions.length)
@@ -183,7 +192,7 @@ export async function evaluateRetrieval(
         {
           type: 'input',
           name: 'start',
-          message: chalk.cyan(`Enter start index (1-${allQuestions.length}):`),
+          message: chalk.cyan(`Enter retrieval evaluation start index (1-${allQuestions.length}):`),
           validate: (val: string) => {
             const num = parseInt(val, 10);
             return (!isNaN(num) && num >= 1 && num <= allQuestions.length)
@@ -212,7 +221,7 @@ export async function evaluateRetrieval(
     questions = allQuestions.slice(startIndex, endRange);
   }
 
-  logger.info(`Starting evaluation on ${questions.length} question(s) with k = ${k}...`);
+  logger.info(`Starting retrieval evaluation on ${questions.length} question(s) with k = ${k}...`);
 
   const results: RetrievalEval[] = [];
   const categoryMetrics: Record<string, { mrrSum: number; ndcgSum: number; count: number }> = {};
@@ -222,16 +231,15 @@ export async function evaluateRetrieval(
     index++;
     const currentAbsoluteIndex = startIndex + index;
 
-    console.log(`\n${chalk.bold.yellow(`[Question #${currentAbsoluteIndex}]`)}: "${test.question}"`);
+    console.log(`\n${chalk.bold.yellow(`[Retrieval Test #${currentAbsoluteIndex}]`)}: "${test.question}"`);
     console.log(`${chalk.cyan('Category:')}        ${test.category}`);
-    console.log(`${chalk.cyan('Keywords:')}        ${test.keywords.join(', ')}`);
-    console.log(`${chalk.cyan('Expected Answer:')} ${test.referenceAnswer}`);
+    console.log(`${chalk.cyan('Target Keywords:')} ${test.keywords.join(', ')}`);
 
     const evalResult = await evaluateRetrievalSingle(test, k);
     results.push(evalResult);
 
     console.log(
-      `  ${chalk.green('Result:')} MRR: ${evalResult.mrr.toFixed(4)} | ` +
+      `  ${chalk.green('Retrieval Metrics:')} MRR: ${evalResult.mrr.toFixed(4)} | ` +
       `nDCG: ${evalResult.ndcg.toFixed(4)} | ` +
       `Coverage: ${(evalResult.keywordCoverage * 100).toFixed(1)}% ` +
       `(${evalResult.keywordsFound}/${evalResult.totalKeywords} keywords found)`
@@ -299,7 +307,7 @@ export async function evaluateRetrieval(
   }
 
   console.log(boxen(
-    `${chalk.bold.magenta('Category Performance Breakdown')}\n\n${categoryTable}`,
+    `${chalk.bold.magenta('Category Retrieval Performance Breakdown')}\n\n${categoryTable}`,
     { padding: 1, borderStyle: 'round', borderColor: 'magenta' }
   ));
 }
