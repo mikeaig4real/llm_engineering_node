@@ -2,7 +2,8 @@
 
 <p align="center">
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-v20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js"></a>
-  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-v5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-v6-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="MIT License"></a>
   <a href="https://expressjs.com/"><img src="https://img.shields.io/badge/Express-v5-000000?style=flat-square&logo=express&logoColor=white" alt="Express"></a>
   <a href="https://sqlite.org/"><img src="https://img.shields.io/badge/SQLite-database-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite"></a>
   <a href="https://orama.com/"><img src="https://img.shields.io/badge/Orama-v3-EC4899?style=flat-square" alt="Orama"></a>
@@ -18,6 +19,17 @@
 A modern, high-performance, flat-structured TypeScript template designed for doing LLM engineering inside the Node.js ecosystem. It features **Express 5** (with native async error support), **Zod v4** (for robust request schema validation), **Vitest/Supertest** (for fast API testing), and **Pino** (for structured JSON logging ready for observability).
 
 Our core integrations establish connections to LLMs using the OpenAI SDK, counting and estimating tokens locally, calculating inference costs, configuring advanced parameters (like structured schema outputs, callback-based streaming, and cutoff limits), and invoking local tools/functions dynamically.
+
+### Evaluation Benchmark Highlights (150-Question Golden Dataset)
+
+| Metric | Baseline | Optimized Hybrid RAG (`RRF`, `k = 10`) |
+| :--- | :---: | :---: |
+| **Mean Reciprocal Rank (MRR)** | `0.6828` | **`0.8544`** |
+| **Mean nDCG** | `0.7202` | **`0.8476`** |
+| **Keyword Coverage** | `91.49%` | **`97.34%`** (`366 / 376`) |
+| **Mean Item Coverage** | `91.82%` | **`97.70%`** |
+
+Reproduce locally after cloning: `npm install && cp .env.example .env && npm run ingest && npm run eval` (see [Final Retrieval Evaluation Benchmarks](#final-retrieval-evaluation-benchmarks-150-questions) for category breakdowns).
 
 ---
 
@@ -149,6 +161,10 @@ You can run various operations using the pre-configured npm scripts. Below are t
     ```bash
     npm run test
     ```
+*   **Run Typecheck**:
+    ```bash
+    npm run typecheck
+    ```
 *   **Launch Interactive CLI Menu**:
     ```bash
     npm run cli
@@ -174,6 +190,10 @@ You can run various operations using the pre-configured npm scripts. Below are t
     
     # Run evaluation for a range of question indices
     npm run eval -- --mode range --start 1 --end 10
+    ```
+*   **Evaluate Generated Answers (Token F1, Keyword Recall & Optional LLM Judge)**:
+    ```bash
+    npm run eval:answers -- --limit 10
     ```
 
 ---
@@ -320,6 +340,23 @@ Exposing tools to a streaming assistant introduces design complexity. We created
 
 This lesson documents the design, implementation, and tuning of a production-ready **Hybrid Retrieval-Augmented Generation (RAG) Engine** from scratch. It builds upon the core AI and tooling skills from Lessons 1–4, shifting the focus to high-performance document indexing, vector searches, full-text inverted indexes, and retrieval evaluation.
 
+View the complete implementation code here: [LESSON_05.ts](LESSON_05.ts)
+
+### How to Run
+
+After running `npm run ingest`, launch the interactive Lesson 5 RAG chatbot in two ways:
+
+1. **Using NPM script**:
+    ```bash
+    npm run lesson 5
+    ```
+2. **Running the lesson file directly** (via TSX):
+    ```bash
+    npx tsx LESSON_05.ts
+    ```
+
+Additional modular helpers are also provided in [agentic_rag_ingest.ts](agentic_rag_ingest.ts) (LLM/heuristic metadata enrichment), [agentic_rag_retrieve.ts](agentic_rag_retrieve.ts) (query routing, decomposition, and multi-query RRF fusion), and [eval_rag_answer.ts](eval_rag_answer.ts) (answer-level Token F1, keyword recall, and LLM-as-a-judge evaluation).
+
 ### How We Achieved Our Current Design
 
 To build a decoupled and highly testable retrieval system, we established an abstract interface architecture (`interfaces.ts`) and constructed three dedicated storage adapters:
@@ -461,3 +498,13 @@ Following the implementation of these optimizations, a full evaluation run on th
 *   **`relationship` (`0.8417` MRR / `0.8559` nDCG)**: Strong entity connection mapping.
 *   **`spanning` (`0.6676` MRR / `0.6912` nDCG)**: Significant improvements in spanning queries targeting multiple document regions.
 *   **`holistic` (`0.6988` MRR / `0.7282` nDCG)**: Enhanced performance on high-level documents summaries.
+
+---
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions, test/typecheck commands, and pull request guidelines.
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
