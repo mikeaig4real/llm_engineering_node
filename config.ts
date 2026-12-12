@@ -10,6 +10,7 @@ const envSchema = z.object({
   EMBEDDING_PROVIDER: z.enum(['transformers', 'ollama', 'openrouter', 'offline']).default('transformers'),
   EMBEDDING_MODEL: z.string().default('Xenova/bge-large-en-v1.5'),
   EMBEDDING_DIMENSIONS: z.coerce.number().default(1024),
+  TRANSFORMERS_ALLOW_REMOTE: z.enum(['true', 'false']).default('true'),
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434'),
   INFERENCE_PROVIDER: z.enum(['openrouter', 'ollama']).default('openrouter'),
   INFERENCE_MODEL: z.string().default('google/gemini-2.5-flash'),
