@@ -11,5 +11,5 @@
     "rootDir": "."
   },
   "include": ["*.ts"],
-  "exclude": ["node_modules", "dist", "index.test.ts", "vite.config.ts"]
+  "exclude": ["node_modules", "dist", "*.test.ts", "vite.config.ts"]
 }
